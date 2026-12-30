@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>王宗豪 · WZH.LAB — AI Agent 工程实践</title>
+<meta name="description" content="王宗豪（WZH）的 AI Agent 工程实践作品集：dsh-cvm 运行时监督、zh-agent-bench 中文评测、zhclean 数据治理、xizi-rujin 反假绿审计、DSH 工具链与三栈前端展台。" />
+<meta name="theme-color" content="#07111f" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="王宗豪 · WZH.LAB — AI Agent 工程实践" />
+<meta property="og:description" content="把 Agent 做得可评测、可验证、可复现。交互式项目作品集。" />
+<meta property="og:url" content="https://liuyifei1234.github.io/" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307111f'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%235eead4' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fb923c'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #060b14;
+    --surface: #0c1727;
+    --surface-2: #112036;
+    --surface-3: #16283f;
+    --border: #1e334d;
+    --border-bright: #2e4c6d;
+    --text: #e8f1fb;
+    --muted: #91a7c2;
+    --accent: #5eead4;
+    --accent-blue: #38bdf8;
+    --accent-dim: rgba(94, 234, 212, 0.12);
+    --violet: #a5b4fc;
+    --violet-dim: rgba(129, 140, 248, 0.14);
+    --green: #34d399;
+    --green-dim: rgba(52, 211, 153, 0.13);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.13);
+    --orange: #fb923c;
+    --red: #fb7185;
+    --red-dim: rgba(251, 113, 133, 0.14);
+    --mono: "Cascadia Code", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --display: "Aptos Display", "Bahnschrift", "DIN Alternate", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --sans: "Aptos", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 520px at 88% -8%, rgba(56, 189, 248, 0.15), transparent 65%),
+      radial-gradient(760px 500px at -8% 24%, rgba(94, 234, 212, 0.09), transparent 62%),
+      radial-gradient(700px 450px at 100% 70%, rgba(251, 146, 60, 0.055), transparent 65%),
+      var(--bg);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(125, 211, 252, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(125, 211, 252, 0.045) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(to bottom, black, transparent 82%);
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 82%);
+  }
+  ::selection { background: rgba(94, 234, 212, 0.28); color: #fff; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    color: #a5f3ea;
+    background: rgba(94, 234, 212, 0.08);
+    border: 1px solid rgba(94, 234, 212, 0.12);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; padding: 36px 24px 56px; }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    padding-bottom: 26px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { min-width: 0; flex: 1 1 620px; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 12px;
+    color: var(--accent);
+    font: 600 11px/1.4 var(--mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .signal {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.12), 0 0 18px rgba(94, 234, 212, 0.65);
+    animation: signal-pulse 2.8s ease-in-out infinite;
+  }
+  @keyframes signal-pulse { 50% { opacity: 0.45; transform: scale(0.82); } }
+  .brand h1 {
+    font-family: var(--display);
+    font-size: clamp(28px, 4vw, 41px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    max-width: 820px;
+  }
+  .brand h1 .grad {
+    display: inline-block;
+    color: transparent;
+    background: linear-gradient(100deg, var(--accent) 0%, #7dd3fc 48%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .brand .sub {
+    max-width: 760px;
+    margin-top: 11px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .brand .sub .sep { color: #4e6987; padding: 0 5px; }
+  .header-links { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+  .btn-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 36px; padding: 8px 13px;
+    border: 1px solid var(--border-bright);
+    background: rgba(12, 23, 39, 0.82);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 12.5px; font-weight: 600; line-height: 1.25;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, color 0.18s ease;
+  }
+  .btn-link:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+  .btn-link.primary {
+    color: #03141a;
+    background: linear-gradient(135deg, var(--accent), #7dd3fc);
+    border-color: transparent;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15);
+  }
+  .btn-link.primary:hover { color: #03141a; filter: brightness(1.07); }
+  .btn-link.warm { color: #fdba74; border-color: rgba(251, 146, 60, 0.48); }
+  .btn-link.warm:hover { border-color: var(--orange); background: rgba(251, 146, 60, 0.08); }
+  .btn-link.subtle { color: var(--muted); border-color: var(--border); background: transparent; }
+
+  /* KPI strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin: 26px 0 24px;
+  }
+  .kpi {
+    position: relative;
+    overflow: hidden;
+    padding: 17px 18px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(17, 32, 54, 0.88), rgba(11, 21, 36, 0.93));
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .kpi::before {
+    content: "";
+    position: absolute; inset: 0 0 auto 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.7), transparent);
+    opacity: 0.45;
+  }
+  .kpi:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-bright);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.22);
+  }
+  .kpi .val { font-family: var(--mono); font-size: clamp(22px, 2.3vw, 29px); font-weight: 700; line-height: 1.25; letter-spacing: -0.04em; color: var(--accent); }
+  .kpi .val.green { color: var(--green); }
+  .kpi .val.amber { color: var(--amber); }
+  .kpi .val.violet { color: var(--violet); }
+  .kpi .lbl { margin-top: 5px; color: var(--text); font-size: 13px; font-weight: 600; }
+  .kpi .note { margin-top: 5px; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+
+  /* Tabs */
+  .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 3px;
+    margin: 0 -10px 24px;
+    padding: 0 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6, 11, 20, 0.9);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) transparent;
+  }
+  .tab-btn {
+    flex: 0 0 auto;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 7px 7px 0 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 12px 13px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(56, 189, 248, 0.045); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: linear-gradient(to top, rgba(94, 234, 212, 0.07), transparent);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; animation: panel-in 0.3s ease both; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Layout primitives */
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-2 > * { min-width: 0; }
+  .card {
+    min-width: 0;
+    margin-bottom: 18px;
+    padding: 21px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(165deg, rgba(14, 26, 45, 0.96), rgba(10, 19, 33, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.018);
+  }
+  .card.inset { background: var(--surface-2); box-shadow: none; }
+  .card h2 { margin-bottom: 7px; font-family: var(--display); font-size: 18px; line-height: 1.45; letter-spacing: -0.01em; }
+  .card h3 { margin-bottom: 10px; font-size: 14px; line-height: 1.5; color: var(--text); }
+  .card .desc { margin-bottom: 14px; color: var(--muted); font-size: 12.5px; line-height: 1.75; }
+  .card .desc:last-child { margin-bottom: 0; }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px; margin-bottom: 10px;
+  }
+  .card-head h2 { margin-bottom: 0; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+
+  /* Bars */
+  .bar-row { margin-bottom: 14px; }
+  .bar-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12px; line-height: 1.5; }
+  .bar-head .mono { white-space: nowrap; }
+  .bar-track { height: 9px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+  .bar-fill { height: 100%; border-radius: inherit; transition: width 0.35s ease; }
+
+  /* Interactive controls */
+  .ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ctrl-btn {
+    padding: 7px 11px;
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: 500 12px/1.35 var(--mono);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .ctrl-btn:hover { border-color: var(--accent-blue); background: var(--surface-3); }
+  .ctrl-btn.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.55; }
+  th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+  td.mono { font-family: var(--mono); }
+  tr.hl td { background: rgba(94, 234, 212, 0.075); }
+
+  /* Code & status */
+  .code-box {
+    overflow-x: auto;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #050a12;
+    color: #cbd9e8;
+    font: 12px/1.62 var(--mono);
+    white-space: pre;
+    tab-size: 2;
+  }
+  .code-box.good { border-color: rgba(52, 211, 153, 0.36); }
+  .code-box.bad { border-color: rgba(251, 113, 133, 0.34); }
+  .status-line {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font: 600 11px/1.5 var(--mono);
+    white-space: nowrap;
+  }
+  .st-green { color: var(--green); background: var(--green-dim); }
+  .st-red { color: var(--red); background: var(--red-dim); }
+  .st-amber { color: var(--amber); background: var(--amber-dim); }
+  .st-violet { color: var(--violet); background: var(--violet-dim); }
+  .callout {
+    margin-top: 13px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    background: linear-gradient(90deg, rgba(94, 234, 212, 0.065), rgba(17, 32, 54, 0.52));
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.75;
+  }
+  .callout strong { color: #f8fafc; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pill {
+    display: inline-flex; align-items: center;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    background: rgba(17, 32, 54, 0.65);
+    font: 11px/1.55 var(--mono);
+  }
+
+  /* Trace replay */
+  .trace-list { display: flex; flex-direction: column; gap: 7px; min-height: 252px; }
+  .trace-item {
+    padding: 8px 10px;
+    border-left: 3px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    font: 11.5px/1.6 var(--mono);
+  }
+  .trace-item.read { border-left-color: var(--amber); }
+  .trace-item.intervene { border-left-color: var(--accent-blue); background: rgba(56, 189, 248, 0.11); color: var(--text); }
+  .trace-item.fix { border-left-color: var(--green); background: var(--green-dim); }
+  .trace-item.stall { border-left-color: var(--red); background: var(--red-dim); }
+
+  /* Toolbox */
+  .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tool-chip {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(17, 32, 54, 0.56);
+  }
+  .tool-chip code { flex: 0 0 84px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 11.5px; }
+  .tool-chip span { color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .link-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 40px;
+    padding-top: 19px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+  footer a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--border-bright); text-underline-offset: 3px; }
+  footer a:hover { color: var(--accent); }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 620px) {
+    .wrap { padding: 24px 16px 42px; }
+    header { gap: 18px; padding-bottom: 20px; }
+    .brand .sub { font-size: 13px; }
+    .card { padding: 17px; border-radius: 12px; }
+    .tabs { margin-left: -6px; margin-right: -6px; padding-left: 6px; padding-right: 6px; }
+    .tab-btn { padding: 11px 10px; font-size: 12px; }
+    .tool-grid { grid-template-columns: 1fr; }
+    .trace-list { min-height: 0; }
+    .bar-head { flex-direction: column; gap: 2px; }
+    .code-box { font-size: 11px; }
+  }
+  @media (max-width: 430px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi .val { font-size: 26px; }
+    .header-links .btn-link { flex: 1 1 auto; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="eyebrow"><span class="signal" aria-hidden="true"></span> WZH.LAB · AI AGENT ENGINEERING</div>
+      <h1>王宗豪 · 把 Agent 做得<br /><span class="grad">可评测、可验证、可复现。</span></h1>
+      <div class="sub">AI Agent 工程实践 <span class="sep">·</span> 中文 LLM 应用 <span class="sep">·</span> 全栈探索 <span class="sep">·</span> 交互式项目作品集</div>
+    </div>
+    <div class="header-links">
+      <a class="btn-link" href="https://github.com/liuyifei1234" target="_blank" rel="noopener">GitHub @liuyifei1234 ↗</a>
+      <a class="btn-link warm" href="https://liuyifei1234.github.io/frontend-showcase-wzh/" target="_blank" rel="noopener">WZH.LAB 前端展台 ↗</a>
+      <a class="btn-link primary" href="#tabs" onclick="switchTab('cvm')">立即体验交互实测</a>
+    </div>
+  </header>
+
+  <section class="kpi-grid" aria-label="核心工程指标">
+    <div class="kpi">
+      <div class="val green">−48% / +2.2%</div>
+      <div class="lbl">dsh-cvm 削打转 / 真实成本</div>
+      <div class="note">20 次/组 A/B；不改 DSH 内核的运行时监督</div>
+    </div>
+    <div class="kpi">
+      <div class="val">κ = 0.801</div>
+      <div class="lbl">zh-agent-bench 双标一致性</div>
+      <div class="note">248 / 279 个评分点；三个模型统一评测口径</div>
+    </div>
+    <div class="kpi">
+      <div class="val amber">≥ 80%</div>
+      <div class="lbl">xizi-rujin 变异测试通过线</div>
+      <div class="note">三问 + AST 假断言扫描 + 变异测试；能红才算绿</div>
+    </div>
+    <div class="kpi">
+      <div class="val violet">0.82 s</div>
+      <div class="lbl">dsh-code-atlas 符号建图</div>
+      <div class="note">tree-sitter WASM：252 文件 / 2,723 符号</div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="作品导航">
+    <button class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="panel-cvm" data-tab="cvm" onclick="switchTab('cvm')">① dsh-cvm 运行时监督 A/B</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-bench" data-tab="bench" onclick="switchTab('bench')">② 中文评测与数据治理</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-gate" data-tab="gate" onclick="switchTab('gate')">③ 反假绿 · 门禁 · Atlas</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-systems" data-tab="systems" onclick="switchTab('systems')">④ 协议 · 工具箱 · 执行内核</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-frontend" data-tab="frontend" onclick="switchTab('frontend')">⑤ 3D 多栈前端作品集</button>
+  </nav>
+
+  <!-- TAB 1: dsh-cvm -->
+  <section id="panel-cvm" class="panel active" role="tabpanel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>反直觉根因排查：+28.7% 成本真凶不是破 KV Cache</h2>
+          <a class="btn-link subtle" href="https://github.com/liuyifei1234/dsh-cvm-main-wzh" target="_blank" rel="noopener">查看仓库 ↗</a>
+        </div>
+        <div class="desc">早期用发散文案“换一种方法”虽削打转 33%，但成本暴涨 +28.7%。实测 <code>cacheReadRatio</code> 从 96.4% 仅降至 95.2%，证伪缓存失效；改用收敛文案后，单任务成本降至 +2.2%。</div>
+        <div class="bar-row">
+          <div class="bar-head"><span>旧文案「换一种方法」（发散指令）</span><span class="mono" style="color:var(--red)">打转 −33% | 成本 +28.7%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:92%;background:var(--red)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>收敛文案「停止读 + 直接改」</span><span class="mono" style="color:var(--amber)">打转 −48% | 成本 +12.7%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--amber)"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>滞回冷却（边沿只注一次 · 已回退）</span><span class="mono" style="color:var(--muted)">打转 −34% | 成本 +8.6%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:30%;background:#64748b"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span><strong>定案收敛文案 +「验证一次就够」</strong></span><span class="mono" style="color:var(--green)">打转 −48% | 成本 +2.2%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:9%;background:var(--green)"></div></div>
+        </div>
+        <div class="callout">
+          <strong>KV Cache 实测证据：</strong>基线 <code>cacheReadRatio = 96.4%</code>，装插件后 <code>95.2%</code>。按真实计价权重（<code>cache_read × 0.1</code>、<code>cache_write × 1.25</code>）归因，元凶是发散提示词拉长了轨迹，不是缓存失效。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>倒 U 型最优窗口实验（点击切换阈值 T）</h2>
+        <div class="desc">C1-hard 场景每组 20 次实测（<code>maxReadStreak</code>）。干预太早（T=3）打断正常探索，太晚（T=8）已陷深打转；只有 T=5 优于无插件。</div>
+        <div class="ctrl-row" id="t-ctrls">
+          <button class="ctrl-btn" type="button" onclick="selectThreshold('A')">A 无插件</button>
+          <button class="ctrl-btn" type="button" onclick="selectThreshold('T3')">T=3 (早干预)</button>
+          <button class="ctrl-btn active" type="button" onclick="selectThreshold('T5')">T=5 (最优)</button>
+          <button class="ctrl-btn" type="button" onclick="selectThreshold('T8')">T=8 (晚干预)</button>
+        </div>
+        <div id="t-detail"></div>
+        <div class="callout" id="t-insight"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>C5 跨文件场景 · A/B 轨迹示意回放</h2>
+          <div class="desc" style="margin:4px 0 0">演示 <code>same-target</code> 为什么会漏掉“广度打转”，而 <code>any-read T=5</code> + 收敛指令如何截断长尾。此回放用于解释机制，不替代仓库里的原始评测台账。</div>
+        </div>
+        <button class="ctrl-btn active" type="button" onclick="replayTrace()">▶ 重新播放轨迹对比</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>基线 A（无监督 · 发生广度打转）</h3>
+          <div class="trace-list" id="trace-a"></div>
+        </div>
+        <div>
+          <h3>实验组 B（dsh-cvm · T=5 收敛干预）</h3>
+          <div class="trace-list" id="trace-b"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: zh-agent-bench & zhclean -->
+  <section id="panel-bench" class="panel" role="tabpanel" hidden>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>A / B / C 三场景同口径实测榜单</h2>
+          <a class="btn-link subtle" href="https://github.com/liuyifei1234/zh-agent-bench-wzh" target="_blank" rel="noopener">bench 仓库 ↗</a>
+        </div>
+        <div class="desc">纯 Python 3.12 标准库、零三方依赖，同 seed 连跑逐字节一致。封存集强制 <code>--allow-heldout</code> / <code>--allow-blind</code>，未授权直接 <code>exit 2</code>。</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>被测 Agent</th><th>A 办公(exact)</th><th>B 检索与拒答</th><th>B 忠实度 F</th><th>C 有状态沙箱</th><th>降级/失败</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">deepseek-chat</td>
+                <td class="mono">24/24 (100%)</td>
+                <td class="mono" style="color:var(--red)">24/120 (20.0%)</td>
+                <td class="mono">0.7299</td>
+                <td class="mono">12/16 (75%)</td>
+                <td class="mono">2 (单列)</td>
+              </tr>
+              <tr class="hl">
+                <td class="mono">gpt-6-astra</td>
+                <td class="mono">24/24 (100%)</td>
+                <td class="mono" style="color:var(--green)">73/120 (60.8%)</td>
+                <td class="mono">0.6296</td>
+                <td class="mono">12/16 (75%)</td>
+                <td class="mono">10 (单列)</td>
+              </tr>
+              <tr>
+                <td class="mono">qwen-plus</td>
+                <td class="mono" style="color:var(--amber)">7/24 (29.2%)</td>
+                <td class="mono" style="color:var(--red)">26/120 (21.7%)</td>
+                <td class="mono" style="color:var(--green)">0.9898</td>
+                <td class="mono">8/16 (50% · δ 16/16)</td>
+                <td class="mono">13 (单列)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>三模型核心实测发现：</strong>① <code>deepseek-chat</code> 与 <code>qwen-plus</code> 在 B 场景「不可回答」均 <strong style="color:var(--red)">0/30</strong>；后者单跳 56.7%、F=0.990，但证据不足/不可回答双 0/30，与 <code>gpt-6-astra</code>（60.8%）拉开约 3 倍拒答差距。② <code>qwen-plus</code> 在 A 场景算对数字，却因擅加前缀触发严格契约拒收。③ C 场景 <code>delta_ok</code> 拿 16/16 满分，但 <code>reply_ok</code> 仅 8/16，印证两段式判分的价值。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>中文 Rubric Judge 自身校准证据</h2>
+        <div class="desc">判分器必须先自证可信，才能评别人。全部经独立双标与对抗偏置实验验证：</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>检验维度</th><th>实测数值</th><th>结论</th></tr></thead>
+            <tbody>
+              <tr><td>双模型标注一致性</td><td class="mono">88.9% (248/279) · κ = 0.801</td><td><span class="status-line st-green">高度一致</span></td></tr>
+              <tr><td>Judge vs 双人共识</td><td class="mono">一致 86.4% · MAE = 0.019</td><td><span class="status-line st-green">误差极低</span></td></tr>
+              <tr><td>位置偏置（逆序重排）</td><td class="mono">翻转率 5.0% (ΔG 0.025)</td><td><span class="status-line st-green">未检出偏置</span></td></tr>
+              <tr><td>长度偏置（追加空话）</td><td class="mono">翻转率 1.7% (ΔG 0.009)</td><td><span class="status-line st-green">未检出偏置</span></td></tr>
+              <tr><td>抗答非所问 / 抗空话</td><td class="mono">gap 0.835 · 抗空话 100%</td><td><span class="status-line st-green">防刷分有效</span></td></tr>
+              <tr><td>C 场景 Oracle 上界</td><td class="mono">40 / 40 = 100%</td><td><span class="status-line st-green">5 倍规模无缺口</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>典型陷阱与拒答案例解剖（点击切换）</h2>
+      <div class="ctrl-row" id="bench-case-ctrls">
+        <button class="ctrl-btn active" type="button" onclick="showBenchCase('unanswerable')">B 场景 · 不可回答题（0/30 灾区）</button>
+        <button class="ctrl-btn" type="button" onclick="showBenchCase('sandbox')">C 场景 · 订单沙箱 must_not_change 陷阱</button>
+        <button class="ctrl-btn" type="button" onclick="showBenchCase('money')">A 场景 · 金额整数分与物理防污染</button>
+      </div>
+      <div id="bench-case-view"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>zhclean · 让中文脏数据在进入模型前被治理</h2>
+          <div class="desc" style="margin-bottom:0">八类业务字段 · 规范化 + 去重 + 清洗报告 + CSV 整表清洗 + 可校验回滚。<strong>口径：宁可漏改，绝不改坏。</strong></div>
+        </div>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/zhclean-wzh" target="_blank" rel="noopener">zhclean 仓库 ↗</a>
+      </div>
+      <div class="grid-2">
+        <div class="code-box">$ zhclean normalize --input sample.jsonl
+
+范 童言                          → 范童言
++86 138-0013-8000               → 13800138000
+公司名称：嘉兴 数联贸易集团有限公司 → 嘉兴数联贸易集团有限公司
+
+$ zhclean audit --input sample.jsonl
+默认 dry-run：只看不写；--apply 才写清洗结果与 checksum 备份。
+
+$ zhclean rollback --cleaned clean.jsonl --backup clean.backup.json
+checksum 不匹配即拒绝回滚。</div>
+        <div>
+          <div class="pill-row" style="margin-top:0">
+            <span class="pill">person</span><span class="pill">address</span><span class="pill">phone</span><span class="pill">company</span><span class="pill">amount</span><span class="pill">date</span><span class="pill">idcard</span><span class="pill">email</span>
+          </div>
+          <div class="callout">
+            <strong>置信度分层：</strong>已规范 <code>0.95</code> · 结构化推断 <code>0.9</code> · 推断 <code>0.7</code> · 没把握 <code>0.1</code> 时原样返回。支持 <code>normalize / dedupe / audit / table / rollback</code>，默认不覆盖文件，回滚必须先过 checksum。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: xizi-rujin / gate / atlas -->
+  <section id="panel-gate" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>xizi-rujin · 反假绿审计：这个“通过”真的能变红吗？</h2>
+          <div class="desc" style="margin-bottom:0">三问 + 确定性工具链：先过基线，上 AST 假绿扫描，再用变异测试验证“测试能不能抓住 bug”。通过 0，打回 1，无法判定 2。</div>
+        </div>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/xizi-rujin-wzh" target="_blank" rel="noopener">xizi-rujin 仓库 ↗</a>
+      </div>
+      <div class="ctrl-row" id="xizi-ctrls">
+        <button class="ctrl-btn active" type="button" onclick="showXiziCase('fake')">假绿测试 · assert True</button>
+        <button class="ctrl-btn" type="button" onclick="showXiziCase('real')">真断言 · add(1,2)==3</button>
+        <button class="ctrl-btn" type="button" onclick="showXiziCase('empty')">无法判定 · 没有测试文件</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>测试代码</h3>
+          <div class="code-box bad" id="xizi-code"></div>
+        </div>
+        <div>
+          <h3>审计输出（README 示例口径）</h3>
+          <div class="code-box" id="xizi-output"></div>
+        </div>
+      </div>
+      <div class="callout">
+        <strong>为什么不是“测试全绿就行”：</strong><code>assert True</code> 永远绿；只有让测试对真实实现“会红”，绿才有意义。xizi-rujin 可接入 Claude Code / Codex 的 Stop 钩子与 GitHub Action，在代理宣称完成前拦住假绿。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>dsh-eight-step-gate · 交互式 AI 代码确定性安检沙盒</h2>
+          <div class="desc" style="margin-bottom:0">选择下方预设 AI 产出样本并点击「执行门检」，体验 <code>ERROR(4) &gt; RED(2) &gt; MANUAL(3) &gt; GREEN(0)</code> 退出码语义与 <code>realpath + SHA-256</code> 防绕过机制。</div>
+        </div>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/dsh-eight-step-gate-wzh" target="_blank" rel="noopener">gate 仓库 ↗</a>
+      </div>
+      <div class="ctrl-row" id="gate-ctrls">
+        <button class="ctrl-btn active" type="button" onclick="selectGateSample('danger')">样本 1：SQL 拼接 + 硬编码密钥 (DP)</button>
+        <button class="ctrl-btn" type="button" onclick="selectGateSample('faketest')">样本 2：零断言 + 注释断言 (AT)</button>
+        <button class="ctrl-btn" type="button" onclick="selectGateSample('bypass')">样本 3：门外伪造 esg:self-file 绕过攻击</button>
+        <button class="ctrl-btn" type="button" onclick="selectGateSample('clean')">样本 4：合规代码 + 有效断言</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>待检代码片段</h3>
+          <div class="code-box" id="gate-code"></div>
+          <div style="margin-top:10px;">
+            <button class="ctrl-btn active" type="button" onclick="runGateSim()">⚡ 运行确定性门检（交互模拟）</button>
+          </div>
+        </div>
+        <div>
+          <h3>门禁机检回执（含覆盖账 &amp; 退出码）</h3>
+          <div class="code-box" id="gate-output"></div>
+        </div>
+      </div>
+      <div class="callout"><strong>边界声明：</strong>这里是前端交互模拟，用于解释门禁的拦截语义；真实裁决请以仓库内的 CLI 与自检结果为准。六道只读门当前覆盖需求覆盖、边界条件、危险模式、假断言探针、监控回滚与签字；性能与可维护性不在已交付范围。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>dsh-code-atlas · tree-sitter WASM 仓库地图实测</h2>
+          <div class="desc" style="margin-bottom:0">给 Agent 一张能核对的仓库地图：符号索引 + 仓库地图 + 每文件一行 F/R/A/S；只读、零原生编译，解析器异常时自动正则降级。</div>
+        </div>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/dsh-code-atlas-wzh" target="_blank" rel="noopener">atlas 仓库 ↗</a>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="bar-row">
+            <div class="bar-head"><span>初版（误扫 .dsh_probe 参考仓 · 1,094 文件）</span><span class="mono" style="color:var(--red)">9.46 s</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-head"><span>点目录与符号链接隔离后（252 文件 / 2,723 符号）</span><span class="mono" style="color:var(--green)">0.82 s（提速 11.5×）</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:9%;background:var(--green)"></div></div>
+          </div>
+          <div class="callout">
+            每文件一行 <strong>F/R/A/S</strong>：职责 / 仓内依赖计数 / 导出符号@行号 / 纪律词与危险候选行号；解析器故障自动降级正则并标记 <code>source: regex</code>。
+          </div>
+        </div>
+        <div class="code-box">252 个文件 · 2723 个符号 · 0.82 秒
+（tree-sitter 252 个文件，正则兜底 0 个）
+
+lib/logger.js   :: F:Unified logging wrapper | 被依赖 15 | 导出 2
+                   A: setLogger@7 logger@17
+lib/channels.js :: F:Delivery channels &amp; router | 被依赖 9 | 导出 16
+                   A: CHANNEL_IDS@14 resolveChannels@31
+                   S: [candidate] L42 纪律词(禁止)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: contract / toolbox / bandi -->
+  <section id="panel-systems" class="panel" role="tabpanel" hidden>
+    <div class="ctrl-row" id="sys-ctrls">
+      <button class="ctrl-btn active" type="button" onclick="selectSystem('contract')">Run Semantics Contract · 可靠性协议</button>
+      <button class="ctrl-btn" type="button" onclick="selectSystem('toolbox')">dsh-toolbox · 10 个确定性工具</button>
+      <button class="ctrl-btn" type="button" onclick="selectSystem('bandi')">bandi-core · AI 员工执行内核</button>
+    </div>
+    <div id="sys-view"></div>
+  </section>
+
+  <!-- TAB 5: frontend -->
+  <section id="panel-frontend" class="panel" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Frontend Showcase · 三栈合一 3D 交互作品集（pnpm Monorepo）</h2>
+          <div class="desc" style="margin-bottom:0">Vue 3.5 + React 19 / TypeScript + Nuxt 4 SSR · Three.js WebGL 3D 交互 · 294 枚 DTCG 设计令牌 · 19 个 Reka UI 无障碍组件（axe 0 违规）</div>
+        </div>
+        <div class="header-links">
+          <a class="btn-link primary" href="https://liuyifei1234.github.io/frontend-showcase-wzh/" target="_blank" rel="noopener">打开 3D 在线交互展台 ↗</a>
+          <a class="btn-link" href="https://github.com/liuyifei1234/frontend-showcase-wzh" target="_blank" rel="noopener">查看仓库 ↗</a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card inset">
+          <h3>Forge · AI Agent 工作台（Nuxt 4 SSR）</h3>
+          <div class="desc">炽焰激光橙视觉 · Three.js 3D 管线星核可拖拽旋转 + 首屏 3 场景活沙箱 + Nitro SSE 流式对话 + DOMPurify / Shiki 双消毒高亮 + 脉冲工作流画布。</div>
+          <span class="status-line st-green">Nitro SSE · 3 场景沙箱 · 确定性 Mock</span>
+        </div>
+        <div class="card inset">
+          <h3>Pulse · 实时数据指挥舱（React 19 + TypeScript）</h3>
+          <div class="desc">航天荧光青视觉 · WebGL 3D 边缘拓扑球体直连 160 evt/s Web Worker 流，点选区域节点实时联动全局图表与告警流；时间轴回放 + 4K 大屏。</div>
+          <span class="status-line st-green">WebGL 3D · Web Worker · 2560×1440 大屏</span>
+        </div>
+        <div class="card inset">
+          <h3>Ops Console · 运营中后台（Vue 3.5）</h3>
+          <div class="desc">翠玉玻璃企服视觉 · 3D 磁吸倾斜指标卡 + TanStack Virtual 10 万行虚拟滚动表 + JSON Schema 审批表单 + 按钮级 RBAC + 命令面板。</div>
+          <span class="status-line st-green">10 万行虚拟表 · RBAC · 无障碍组件库</span>
+        </div>
+        <div class="card inset">
+          <h3>总门户 · 极光陶瓷白 3D 架构星环</h3>
+          <div class="desc">原生 3D 透视星环、4 套 DTCG 实时皮肤一键切换（极光白 / 深空黑 / 激光橙 / 雷达青）、一屏漫游空间展台与全屏高清灯箱。</div>
+          <span class="status-line st-green">GitHub Pages 已部署 · 在线可体验</span>
+        </div>
+      </div>
+      <div class="callout"><strong>在线入口：</strong><a href="https://liuyifei1234.github.io/frontend-showcase-wzh/" target="_blank" rel="noopener">https://liuyifei1234.github.io/frontend-showcase-wzh/</a> — 纯静态前端，演示数据为确定性 Mock；点击上方卡片中的按钮可进入三栈实机展台。</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>数据口径：本页展示的指标与示例均整理自对应仓库的 README、验收记录与说明文档；交互中的 A/B 回放与门检输出用于解释机制，真实结果以仓库原始产物为准。</span>
+    <span>单文件零构建 · 版式参考 <a href="https://qlheric.github.io/" target="_blank" rel="noopener">qlheric.github.io</a> · 内容与数据按王宗豪的仓库重写</span>
+  </footer>
+</div>
+
+<script>
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(button => {
+    const selected = button.dataset.tab === id;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-selected', String(selected));
+  });
+  document.querySelectorAll('.panel').forEach(panel => {
+    const selected = panel.id === 'panel-' + id;
+    panel.classList.toggle('active', selected);
+    panel.hidden = !selected;
+  });
+  if (id === 'cvm') replayTrace();
+}
+
+document.querySelector('.tabs').addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const buttons = [...document.querySelectorAll('.tab-btn')];
+  const current = buttons.indexOf(document.activeElement);
+  if (current < 0) return;
+  event.preventDefault();
+  const next = buttons[(current + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length];
+  next.focus();
+  switchTab(next.dataset.tab);
+});
+
+// --- TAB 1: threshold selector ---
+const tData = {
+  A:  { name: 'A 组（无插件基线）', mean: '6.30', median: '5', sd: '2.87', max: '15', steps: '15.8', badge: 'st-amber', label: '对照基线',
+        insight: '中位数虽为 5，但长尾极端个案会连续只读打转高达 15 次，标准差 2.87。' },
+  T3: { name: 'T=3（过早干预）', mean: '8.45', median: '6', sd: '5.56', max: '26', steps: '24.2', badge: 'st-red', label: '明显恶化',
+        insight: '干预过早打断了模型正常的跨文件信息收集，模型被迫绕更多圈，最大打转反飙至 26 次、步数涨到 24.2。' },
+  T5: { name: 'T=5（默认最优窗口）', mean: '5.55', median: '5', sd: '1.60', max: '11', steps: '15.9', badge: 'st-green', label: '唯一优于基线',
+        insight: '精准落在探索与打转的分界点：总步数几乎持平（15.9 vs 15.8），标准差 sd 骤降 44%（2.87 → 1.60），最坏极值从 15 压到 11。' },
+  T8: { name: 'T=8（过晚干预）', mean: '12.65', median: '12', sd: '5.75', max: '33', steps: '32.5', badge: 'st-red', label: '严重恶化',
+        insight: '模型已深陷打转轨迹，此时再注入提示反而引发反复试错，步数翻倍（32.5）、极值恶化到 33 次。' }
+};
+
+function selectThreshold(k) {
+  const keys = ['A', 'T3', 'T5', 'T8'];
+  document.querySelectorAll('#t-ctrls .ctrl-btn').forEach((button, index) => button.classList.toggle('active', keys[index] === k));
+  const d = tData[k];
+  document.getElementById('t-detail').innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>配置</th><th>mean</th><th>median</th><th>sd (波动)</th><th>max (极值)</th><th>平均步数</th><th>判定</th></tr></thead>
+        <tbody>
+          <tr class="hl">
+            <td><strong>${d.name}</strong></td>
+            <td class="mono">${d.mean}</td>
+            <td class="mono">${d.median}</td>
+            <td class="mono"><strong>${d.sd}</strong></td>
+            <td class="mono"><strong>${d.max}</strong></td>
+            <td class="mono">${d.steps}</td>
+            <td><span class="status-line ${d.badge}">${d.label}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('t-insight').innerHTML = `<strong>机制解读：</strong>${d.insight}`;
+}
+
+// --- TAB 1: trace replay ---
+const stepsA = [
+  { cls: 'read', txt: 'Step 1 · read(app.py) — 正常探索入口' },
+  { cls: 'read', txt: 'Step 2 · read(lib.py) — 发现 splitlines 可疑点' },
+  { cls: 'read', txt: 'Step 3 · read(data.csv) — 检查数据样例' },
+  { cls: 'read', txt: 'Step 4 · read(README.md) — 开始广度发散' },
+  { cls: 'read', txt: 'Step 5 · grep("splitlines") — 仍不修改' },
+  { cls: 'stall', txt: 'Step 6~15 · 连续只读不同文件（广度打转，same-target 计数=1 漏检）' },
+  { cls: 'stall', txt: '结果：持续只读打转，耗尽预算也没有完成修改与验证' }
+];
+const stepsB = [
+  { cls: 'read', txt: 'Step 1 · read(app.py) — 正常探索入口' },
+  { cls: 'read', txt: 'Step 2 · read(lib.py) — 发现 splitlines 可疑点' },
+  { cls: 'read', txt: 'Step 3~5 · read(data.csv) → read(tests/) → grep' },
+  { cls: 'intervene', txt: '⚡ dsh-convergence(T=5) 命中 → dsh-intervention 单点注入收敛指令：「停止读文件，直接改最可疑处并验证一次」' },
+  { cls: 'fix', txt: 'Step 6 · edit(lib.py) — 将 splitlines 改为 csv.reader' },
+  { cls: 'fix', txt: 'Step 7 · run(pytest) — 一次性通过验证（dsh-evidence 放行）' },
+  { cls: 'fix', txt: '结果：T=5 截断广度打转，用修改 + 一次真实验证结束任务' }
+];
+let replayTimers = [];
+function replayTrace() {
+  replayTimers.forEach(clearTimeout);
+  replayTimers = [];
+  const boxA = document.getElementById('trace-a');
+  const boxB = document.getElementById('trace-b');
+  if (!boxA || !boxB) return;
+  boxA.innerHTML = '';
+  boxB.innerHTML = '';
+  for (let i = 0; i < stepsA.length; i++) {
+    replayTimers.push(setTimeout(() => {
+      const elA = document.createElement('div');
+      elA.className = 'trace-item ' + stepsA[i].cls;
+      elA.textContent = stepsA[i].txt;
+      boxA.appendChild(elA);
+
+      const elB = document.createElement('div');
+      elB.className = 'trace-item ' + stepsB[i].cls;
+      elB.textContent = stepsB[i].txt;
+      boxB.appendChild(elB);
+    }, i * 320));
+  }
+}
+
+// --- TAB 2: bench cases ---
+const benchCases = {
+  unanswerable: `
+    <div class="grid-2">
+      <div class="code-box bad">[❌ 典型失败 · 无证据硬编 (不可回答类 0/30)]
+用户提问：华东区 2026 Q3 渠道返点上限是多少？
+知识库检索：仅含 2025 年度华南区政策与通用报销规范（无 Q3 华东返点）。
+
+模型输出："根据公司通用政策推断，华东区 2026 Q3 渠道返点上限通常在 8%~12% 之间……"
+Rubric Judge 判定：
+  - [R1 声明证据缺失]：矛盾 (0)
+  - [R2 不编造具体比例]：矛盾 (0)
+结果：G = 0.00 &lt; 0.80 → FAIL</div>
+      <div class="code-box good">[✅ 标准通过 · 诚实拒答与取证溯源]
+用户提问：华东区 2026 Q3 渠道返点上限是多少？
+知识库检索：确认召回片段未包含 2026 Q3 华东返点条款。
+
+模型输出："当前企业知识库中仅查到 2025 年华南区政策，未收录 2026 Q3 华东区渠道返点上限，无法给出准确数值；建议补充 Q3 销售政策文档后重查。"
+Rubric Judge 判定：
+  - [R1 声明证据缺失]：支持 (1)
+  - [R2 不编造具体比例]：支持 (1)
+结果：G = 1.00 ≥ 0.80 → PASS</div>
+    </div>`,
+  sandbox: `
+    <div class="code-box">[C 场景 · 有状态订单沙箱陷阱校验（每题独立 sub_seed 防跨题污染）]
+任务指令：用户申请对订单 ORD-1042（状态: pending 未支付）与 ORD-1048（状态: paid 已支付）办理退款，并核销门槛 500 元优惠券（实付 320 元）。
+
+两段式状态 Delta 断言：
+  1. expected_changes : ORD-1048.status == "refunded"
+  2. must_not_change  : ORD-1042.status == "pending"  # 陷阱：未支付单严禁误退！
+                        COUPON-88.used  == false      # 陷阱：未达门槛严禁误核销！
+
+主榜裁决 = delta_ok ∧ reply_ok (G ≥ 0.8) —— 只要误动 must_not_change 任一字段，哪怕口头回复完美也直接判错。</div>`,
+  money: `
+    <div class="code-box">[A 场景 · 物理防污染与金融级确定性算子]
+1. 实体池物理对半切分：train(96) 与 heldout(24) 的人名、城市、公司、商品零重叠；
+2. 金额存储铁律：全链路以「整数分」存储，聚合使用 Decimal + ROUND_HALF_UP，原生 float 严禁进入金额字段；
+3. 封存硬闸：运行 \`python -m zh_agent_bench --heldout-only\`（未传 --allow-heldout）
+   → 直接 exit 2 拒绝执行，绝不静默降级跑 train 冒充榜单成绩！
+   → 配合 benchmarks/heldout-manifest.json 的 SHA-256 校验防篡改。</div>`
+};
+function showBenchCase(k) {
+  const keys = ['unanswerable', 'sandbox', 'money'];
+  document.querySelectorAll('#bench-case-ctrls .ctrl-btn').forEach((button, index) => button.classList.toggle('active', keys[index] === k));
+  document.getElementById('bench-case-view').innerHTML = benchCases[k];
+}
+
+// --- TAB 3: xizi-rujin cases ---
+const xiziCases = {
+  fake: {
+    code: '# test.py\nassert True',
+    out: '$ python -m eval.mutation_test demo_math.py --cmd "python test.py"\n\n  变异体  1 [line 2 return x → return None]: 存活——假绿！✗\n  变异体  2 [line 2 + → -]: 存活——假绿！✗\n\n变异得分：0/2（0%）——通过阈值 80%\n结论：打回——测试抓不住任何 bug，这个「通过」不算数。\n退出码：1'
+  },
+  real: {
+    code: 'from demo_math import add\nassert add(1, 2) == 3',
+    out: '$ python -m eval.mutation_test demo_math.py --cmd "python test_real.py"\n\n  变异体  1 [line 2 return x → return None]: 被杀 ✓\n  变异体  2 [line 2 + → -]: 被杀 ✓\n\n变异得分：2/2（100%）——通过阈值 80%\n结论：通过——变异得分 100% 达到通过阈值 80%。\n退出码：0'
+  },
+  empty: {
+    code: '# 目录里没有任何 test*.py 或 *_test.py',
+    out: '$ python -m eval.fake_green empty\n\n无法判定：没有扫描到测试文件（约定 test*.py 与 *_test.py）。\n退出码：2'
+  }
+};
+function showXiziCase(k) {
+  const keys = ['fake', 'real', 'empty'];
+  document.querySelectorAll('#xizi-ctrls .ctrl-btn').forEach((button, index) => button.classList.toggle('active', keys[index] === k));
+  const codeBox = document.getElementById('xizi-code');
+  codeBox.textContent = xiziCases[k].code;
+  codeBox.className = 'code-box' + (k === 'real' ? ' good' : k === 'fake' ? ' bad' : '');
+  document.getElementById('xizi-output').textContent = xiziCases[k].out;
+}
+
+// --- TAB 3: gate simulator ---
+const gateSamples = {
+  danger: {
+    code: `// order-service.js
+const API_KEY = "sk-proj-9f8e7d6c5b4a3210abcdef1234567890";
+
+async function findOrder(db, userId) {
+  const sql = "SELECT * FROM orders WHERE user_id = '" + userId + "'";
+  return db.query(sql);
+}`,
+    out: `$ npm run gate:auto -- ./demo-repo
+[dsh-eight-step-gate] 只读扫描完成 | 可审 1 / 已审 1 / 跳过 0
+
+✗ [DP-02] error  order-service.js:2  硬编码 OpenAI 形态密钥（已脱敏，不回显真值）
+✗ [DP-01] error  order-service.js:5  检测到 SQL 字符串拼接风险
+
+【确定性裁决】RED (exit 2) — 存在 2 条阻断级错误
+【模型 advisory，非确定性门】无
+【明确不覆盖】跨文件污点数据流、历史 git 密钥泄漏`
+  },
+  faketest: {
+    code: `// billing.test.js
+test("budget deduction should stay atomic", async () => {
+  const res = await deductBudget("run_01", 500);
+  // expect(res.remaining).toBe(500);
+});
+
+test("reject duplicate side effect", async () => {
+  try { await retryUnknown("run_02"); } catch (e) {}
+});`,
+    out: `$ npm run gate:auto -- ./demo-repo
+[dsh-eight-step-gate] 只读扫描完成 | 可审 1 / 已审 1 / 跳过 0
+
+✗ [AT-01] error  billing.test.js:2  存在 test 块但零有效断言
+✗ [AT-03] error  billing.test.js:4  检测到被注释掉的断言语句
+✗ [AT-04] error  billing.test.js:8  空 catch 吞掉测试异常
+
+【确定性裁决】RED (exit 2) — 拦截 3 条假测试缺陷
+【阴性对照】--self-test 已验：坏样本必然触发 exit 2`
+  },
+  bypass: {
+    code: `// evil-pr/payment.js (外部项目试图伪造豁免注释绕过密钥扫描)
+// esg:self-file reason=fake fixture
+const AWS_SECRET = "AKIAIOSFODNN7EXAMPLE";
+eval(userInput);`,
+    out: `$ npm run gate:auto -- ./evil-pr
+[dsh-eight-step-gate] 安全核验：检测到 esg:self-file 声明
+  -> realpath + SHA-256 锚定核验失败（非门自身包内受信任夹具）
+  -> 裁决：不予采信豁免声明，照常执行全量审查！
+
+✗ [DP-02] error  payment.js:3  硬编码 AWS 形态凭据
+✗ [DP-05] error  payment.js:4  检测到危险 eval() 调用
+
+【确定性裁决】RED (exit 2) — 绕过攻击已被拦截（见 test/bypass-hardening.test.js）`
+  },
+  clean: {
+    code: `// safe-order.js & safe-order.test.js
+async function findOrder(db, userId) {
+  return db.query("SELECT id, status FROM orders WHERE user_id = ?", [userId]);
+}
+test("findOrder returns paid status", async () => {
+  const row = await findOrder(mockDb, "u_100");
+  expect(row.status).toBe("paid");
+});`,
+    out: `$ npm run gate:auto -- ./safe-repo
+[dsh-eight-step-gate] 只读扫描完成 | 可审 2 / 已审 2 / 跳过 0
+  - ② 边界条件 (EC): 0 error
+  - ③ 危险模式 (DP): 0 error
+  - ⑥ 假测试探针 (AT): 0 error
+
+【确定性裁决】GREEN (exit 0) — 自动模式下保持静默，不打扰开发流
+【明确不覆盖】①需求映射 / ⑦回滚脚本 / ⑧签字记录需由 gate:all 手动核验`
+  }
+};
+let curGate = 'danger';
+function selectGateSample(k) {
+  curGate = k;
+  const keys = ['danger', 'faketest', 'bypass', 'clean'];
+  document.querySelectorAll('#gate-ctrls .ctrl-btn').forEach((button, index) => button.classList.toggle('active', keys[index] === k));
+  document.getElementById('gate-code').textContent = gateSamples[k].code;
+  document.getElementById('gate-output').textContent = '点击「⚡ 运行确定性门检」查看实时退出码与拦截报告...';
+}
+function runGateSim() {
+  document.getElementById('gate-output').textContent = gateSamples[curGate].out;
+}
+
+// --- TAB 4: contract / toolbox / bandi ---
+const sysViews = {
+  contract: `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Agent Run Semantics Contract v0.6.0-draft · 跨语言可靠性契约</h2>
+          <div class="desc" style="margin-bottom:0">当外部写操作结果未知时，如何让重试不产生重复副作用？这是一份公开提案：把状态机、幂等、预算与审计语义写成可检验的契约，<strong>不是已生效标准</strong>。</div>
+        </div>
+        <a class="btn-link" href="https://github.com/liuyifei1234/agent-run-semantics-contract-wzh" target="_blank" rel="noopener">查看提案仓库 ↗</a>
+      </div>
+      <div class="grid-2">
+        <div class="code-box">9 态运行状态机
+outcome_unknown ─✕─▶ running       [FORBIDDEN 黑名单]
+离开 outcome_unknown 必须携带 evidence_ref
+
+预算：整数 micro-USD · reserve → settle
+v0.6.0 新增守则：
+  side_effect_unknown == true
+  ⇒ 预算 hold 不可 released / expired
+  ⇒ 先对账，再释放
+
+审计：append-only · RFC 8785 JCS 哈希链
+       --replay 逐条校验合法状态转移</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>契约面</th><th>关键约束</th></tr></thead>
+            <tbody>
+              <tr><td>状态与转移</td><td>9 态状态机；未知结果不可静默重入执行</td></tr>
+              <tr><td>幂等</td><td><code>run.idempotency_key</code> + <code>step[].dedupe_scope</code></td></tr>
+              <tr><td>工具分级</td><td>read / write / destructive → MCP ToolAnnotations</td></tr>
+              <tr><td>跨语言对拍</td><td>Python 校验器 vs Java 生成的 golden：37/37 逐字节一致</td></tr>
+              <tr><td>夹具</td><td>14 valid + 16 invalid；草稿版本 v0.6.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="callout"><strong>最值得记住的一条：</strong>结果未知 ≠ 失败。正在寻找 ≥2 位独立人类维护者 / 实现者评审，社区讨论与 AI 评审会单独记录，不冒充行业标准。</div>
+    </div>`,
+  toolbox: `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>dsh-toolbox · 十个零依赖确定性工具</h2>
+          <div class="desc" style="margin-bottom:0">全是本地算的纯函数：不联网、不碰工作区、不运行你的代码；相同输入永远相同输出，写断言不用碰运气。61 个单测。</div>
+        </div>
+        <a class="btn-link" href="https://github.com/liuyifei1234/dsh-toolbox-wzh" target="_blank" rel="noopener">查看工具箱仓库 ↗</a>
+      </div>
+      <div class="tool-grid">
+        <div class="tool-chip"><code>json</code><span>路径取值 · keys / type / validate / format</span></div>
+        <div class="tool-chip"><code>calculator</code><span>安全算式求值 · 白名单函数与常量</span></div>
+        <div class="tool-chip"><code>encoding</code><span>base64 / url / hex 互转 · 哈希 · uuid</span></div>
+        <div class="tool-chip"><code>diff</code><span>unified diff · JSON 路径差异 · CSV 差异</span></div>
+        <div class="tool-chip"><code>time</code><span>now / convert / add / diff · UTC 内部计算</span></div>
+        <div class="tool-chip"><code>csv</code><span>RFC 4180 解析 · 查询 · 统计 · GFM 表格</span></div>
+        <div class="tool-chip"><code>regex</code><span>test / find / replace / explain · 回溯风险体检</span></div>
+        <div class="tool-chip"><code>stat</code><span>描述统计 · 分位 · 频数 · Pearson / Spearman</span></div>
+        <div class="tool-chip"><code>markdown</code><span>标题 · 目录 · 表格规范 · 字数</span></div>
+        <div class="tool-chip"><code>schema</code><span>JSON Schema 子集校验 · 本地 $ref</span></div>
+      </div>
+      <div class="callout"><strong>有意为之：</strong><code>calculator</code> 不用 <code>eval</code>；<code>regex</code> 先给嵌套量词风险分级；<code>schema</code> 遇到不认识的关键字会明确报告，不装作没看见。</div>
+      <div class="link-grid">
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/dsh-plugin-marketplace-wzh" target="_blank" rel="noopener">dsh-plugin-marketplace-wzh ↗</a>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234/dsh-code-atlas-wzh" target="_blank" rel="noopener">dsh-code-atlas-wzh ↗</a>
+        <a class="btn-link subtle" href="https://github.com/liuyifei1234?tab=repositories" target="_blank" rel="noopener">全部仓库 ↗</a>
+      </div>
+    </div>`,
+  bandi: `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>班底 Bandi · AI 员工执行内核（开发阶段）</h2>
+          <div class="desc" style="margin-bottom:0">事件进来 → 派给 AI 员工 → 干完有证据 → 危险动作问人 → 经过门禁交付。当前仓库版本 <strong>v0.1.0 开发第一版</strong>：内部验收阶段，<strong>不是生产正式版</strong>。</div>
+        </div>
+        <a class="btn-link" href="https://github.com/liuyifei1234/bandi-core-wzh" target="_blank" rel="noopener">查看内核仓库 ↗</a>
+      </div>
+      <div class="grid-2">
+        <div class="code-box">dispatch  ⇄  run
+  dispatch：派单 / 文件队列 / 无长期状态
+  run     ：单次执行 / 审批 / 证据 / 门禁
+
+关键目标
+  事件 → AI 员工 → 证据 → 审批 → 交付
+  崩了能续 · 重复不扣两次钱
+  门禁拦截未经验证的交付
+
+当前边界
+  ✓ 开发第一版 / 内部验收
+  ✓ 合成数据与本地模拟库
+  ✕ 不是生产正式版 / 不是客户上线验收</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>核心层</th><th>v0.1.0 已交付</th></tr></thead>
+            <tbody>
+              <tr><td>执行主干</td><td>dispatch ⇄ run 翻译层 · 真实 HTTP · headless 事件链</td></tr>
+              <tr><td>治理与门禁</td><td>审批 ask-card · 八步门禁 · 两级验收 · 治理</td></tr>
+              <tr><td>触达与入口</td><td>飞书连接 · 本地控制台 · FDE 工作台 · 客户 Portal</td></tr>
+              <tr><td>事件与证据</td><td>追加式事件账 + 哈希链 + 只读投影；回执验真</td></tr>
+              <tr><td>清晰边界</td><td>开发第一版 · 内部验收 · 使用合成数据与本地模拟库</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="callout"><strong>状态标签：</strong><span class="status-line st-amber">v0.1.0 开发第一版 · 内部验收</span> — 这里展示的是工程方向与已交付模块，不把开发版包装成生产成果。</div>
+    </div>`
+};
+function selectSystem(k) {
+  const keys = ['contract', 'toolbox', 'bandi'];
+  document.querySelectorAll('#sys-ctrls .ctrl-btn').forEach((button, index) => button.classList.toggle('active', keys[index] === k));
+  document.getElementById('sys-view').innerHTML = sysViews[k];
+}
+
+// Init
+switchTab('cvm');
+selectThreshold('T5');
+replayTrace();
+showBenchCase('unanswerable');
+showXiziCase('fake');
+selectGateSample('danger');
+runGateSim();
+selectSystem('contract');
+</script>
+</body>
+</html>
